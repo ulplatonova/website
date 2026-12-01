@@ -1,0 +1,115 @@
+<!-- ======================= НОВОГОДНИЙ ДЕКОР CLEANHUB: НАЧАЛО =======================
+  Как убрать: удалите ВЕСЬ этот блок (от первой до последней строки с "=====")
+  и заново опубликуйте страницы. Сам декор отключится автоматически после даты END.
+  Что внутри: гирлянда сверху, падающий снег, украшения-подвески. Ничего не меняет в вёрстке сайта.
+================================================================================== -->
+<style id="chny-style">
+#chny-garland{position:fixed;top:0;left:0;width:100%;z-index:9990;pointer-events:none;height:0}
+#chny-garland svg{display:block;width:100%;overflow:visible}
+#chny-snow{position:fixed;inset:0;width:100%;height:100%;z-index:9989;pointer-events:none}
+.chny-glow{animation:chny-tw 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.chny-glow.d1{animation-delay:-.4s}.chny-glow.d2{animation-delay:-.9s}.chny-glow.d3{animation-delay:-1.4s}.chny-glow.d4{animation-delay:-1.9s}
+.chny-orn{animation:chny-sw 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
+.chny-orn.d1{animation-delay:-1.2s}.chny-orn.d2{animation-delay:-2.6s}
+@keyframes chny-tw{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.85;transform:scale(1.25)}}
+@keyframes chny-sw{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.chny-glow,.chny-orn{animation:none}.chny-glow{opacity:.55}}
+@media print{#chny-garland,#chny-snow{display:none!important}}
+</style>
+<script id="chny-script">
+(function(){
+  /* ===== НАСТРОЙКИ ===== */
+  var START = '2026-12-01';      // с какой даты показывать (включительно)
+  var END   = '2027-01-20';      // после этой даты декор выключится сам (включительно)
+  var SNOW  = true;              // падающий снег: true / false
+  var GARLAND = true;            // гирлянда: true / false
+  var TOP   = -6;                // сдвиг гирлянды вниз в пикселях (если шапка закреплена ниже)
+  /* ===================== */
+
+  var q = location.search;
+  if (/[?&]chny=off/.test(q)) return;                          // ?chny=off — временно скрыть
+  var force = /[?&]chny=on/.test(q);                           // ?chny=on — показать вне периода (для проверки)
+  var now = new Date();
+  if (!force && (now < new Date(START + 'T00:00:00') || now > new Date(END + 'T23:59:59'))) return;
+
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var NS = 'http://www.w3.org/2000/svg', COLORS = ['#e63946', '#ffc83d', '#00b14f', '#fff1c1', '#4cc9f0', '#ff8fab'];
+  var gWrap, canvas, raf, flakes = [], resizeT;
+
+  function el(n, a) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); return e; }
+
+  function buildGarland() {
+    var W = window.innerWidth, mobile = W < 700;
+    var n = Math.max(3, Math.round(W / (mobile ? 95 : 130))), seg = W / n, sag = mobile ? 7 : 9, H = sag + 26;
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, height: H, preserveAspectRatio: 'none' }), d = 'M0 2', ci = 0, i, j;
+    for (i = 0; i < n; i++) d += ' Q' + (i * seg + seg / 2) + ' ' + (2 + 2 * sag) + ' ' + ((i + 1) * seg) + ' 2';
+    svg.appendChild(el('path', { d: d, fill: 'none', stroke: '#0b2517', 'stroke-width': 2, 'stroke-linecap': 'round' }));
+    for (i = 0; i < n; i++) {
+      var x0 = i * seg, cx = x0 + seg / 2, x2 = x0 + seg;
+      var ts = [0.2, 0.5, 0.8];
+      for (j = 0; j < ts.length; j++) {
+        var t = ts[j], u = 1 - t, x = u * u * x0 + 2 * u * t * cx + t * t * x2, y = u * u * 2 + 2 * u * t * (2 + 2 * sag) + t * t * 2;
+        var col = COLORS[ci++ % COLORS.length], g = el('g', {});
+        g.appendChild(el('rect', { x: x - 1.8, y: y, width: 3.6, height: 3, rx: 1, fill: '#0b2517' }));
+        g.appendChild(el('ellipse', { cx: x, cy: y + 8, rx: 3.6, ry: 5.2, fill: col }));
+        g.appendChild(el('ellipse', { cx: x - 1, cy: y + 6.5, rx: .9, ry: 1.6, fill: '#fff', opacity: .55 }));
+        g.appendChild(el('circle', { cx: x, cy: y + 8, r: 7.5, fill: col, 'class': 'chny-glow d' + (ci % 5) }));
+        svg.appendChild(g);
+      }
+      // подвеска-украшение на стыке дуг (через одну)
+      if (i % 2 === 0 && i > 0) {
+        var ox = x0, oc = COLORS[(i * 2) % COLORS.length], og = el('g', { 'class': 'chny-orn d' + (i % 3) });
+        og.appendChild(el('line', { x1: ox, y1: 2, x2: ox, y2: 11, stroke: '#0b2517', 'stroke-width': 1 }));
+        og.appendChild(el('circle', { cx: ox, cy: 17, r: 5.6, fill: oc }));
+        og.appendChild(el('rect', { x: ox - 2.5, y: 9.5, width: 4, height: 2.6, rx: 1, fill: '#d4af37' }));
+        og.appendChild(el('ellipse', { cx: ox - 1.9, cy: 15, rx: 1.4, ry: 2.2, fill: '#fff', opacity: .5 }));
+        svg.appendChild(og);
+      }
+    }
+    gWrap.style.top = TOP + 'px'; gWrap.innerHTML = ''; gWrap.appendChild(svg);
+  }
+
+  function resetFlakes() {
+    var W = window.innerWidth, Hh = window.innerHeight, c = Math.round(Math.min(110, Math.max(26, W * Hh / 16000)));
+    flakes = [];
+    for (var i = 0; i < c; i++) flakes.push({ x: Math.random() * W, y: Math.random() * Hh, r: 1.8 + Math.random() * 3, s: 0.45 + Math.random() * 1.1, p: Math.random() * 6.28, w: 0.4 + Math.random() * 0.9 });
+  }
+
+  function sizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
+    canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    resetFlakes();
+  }
+
+  function tick() {
+    var ctx = canvas.getContext('2d'), W = window.innerWidth, Hh = window.innerHeight, i, f;
+    ctx.clearRect(0, 0, W, Hh);
+    ctx.fillStyle = '#eef6ff'; ctx.shadowColor = 'rgba(70,125,190,.75)'; ctx.shadowBlur = 4;
+    for (i = 0; i < flakes.length; i++) {
+      f = flakes[i]; f.y += f.s; f.p += 0.012; f.x += Math.sin(f.p) * f.w;
+      if (f.y > Hh + 6) { f.y = -6; f.x = Math.random() * W; }
+      if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (document.getElementById('chny-garland')) return;
+    if (GARLAND) { gWrap = document.createElement('div'); gWrap.id = 'chny-garland'; gWrap.setAttribute('aria-hidden', 'true'); document.body.appendChild(gWrap); buildGarland(); }
+    if (SNOW && !reduce) {
+      canvas = document.createElement('canvas'); canvas.id = 'chny-snow'; canvas.setAttribute('aria-hidden', 'true'); document.body.appendChild(canvas);
+      sizeCanvas(); tick();
+      document.addEventListener('visibilitychange', function () { if (document.hidden) cancelAnimationFrame(raf); else if (canvas) tick(); });
+    }
+    window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (gWrap) buildGarland(); if (canvas) sizeCanvas(); }, 200); });
+  }
+
+  // для ручного отключения из консоли: chnyRemove()
+  window.chnyRemove = function () { cancelAnimationFrame(raf); ['chny-garland', 'chny-snow', 'chny-style', 'chny-script'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); }); };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- ======================= НОВОГОДНИЙ ДЕКОР CLEANHUB: КОНЕЦ ======================= -->
