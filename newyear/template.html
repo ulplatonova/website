@@ -1,0 +1,135 @@
+<!-- ======================= НОВОГОДНИЙ ДЕКОР CLEANHUB: НАЧАЛО =======================
+  Как убрать: удалите ВЕСЬ этот блок (от первой до последней строки с "=====")
+  и заново опубликуйте страницы. Сам декор отключится автоматически после даты END.
+  Что внутри: гирлянда сверху, падающие снежинки, колпак Деда Мороза на девушке в первом экране.
+  Ничего не меняет в вёрстке сайта. Картинки встроены в код (см. блок IMG ниже).
+================================================================================== -->
+<style id="chny-style">
+#chny-garland{position:fixed;left:0;width:100%;z-index:9990;pointer-events:none;background-repeat:repeat-x;background-position:0 0;animation:chny-glow 3.2s ease-in-out infinite}
+#chny-snow{position:fixed;inset:0;width:100%;height:100%;z-index:9989;pointer-events:none}
+.chny-hat{position:absolute;z-index:5;pointer-events:none;display:none;transform-origin:50% 60%}
+@keyframes chny-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18) saturate(1.1)}}
+@media (prefers-reduced-motion:reduce){#chny-garland{animation:none}}
+@media print{#chny-garland,#chny-snow,.chny-hat{display:none!important}}
+</style>
+<script id="chny-script">
+(function(){
+  /* ===== НАСТРОЙКИ ===== */
+  var START = '2026-12-01';      // с какой даты показывать (включительно)
+  var END   = '2027-01-20';      // после этой даты декор выключится сам (включительно)
+  var SNOW  = true;              // падающие снежинки: true / false
+  var GARLAND = true;            // гирлянда: true / false
+  var HAT   = true;              // колпак на девушке в первом экране: true / false
+  var TOP   = -9;                // сдвиг гирлянды вниз в пикселях, когда она у верхнего края экрана (телефон)
+  var HEADER_OFFSET = -7;        // сдвиг гирлянды относительно нижней границы шапки на компьютере (в пикселях)
+  var HAT_SELECTOR = '.tn-atom[data-original*="11_1.webp"]'; // элемент с фото девушки (см. инструкцию)
+  /* ===== КАРТИНКИ (встроены в код; можно заменить на ссылки на файлы, загруженные в Тильду) ===== */
+  var IMG = {
+    flake:   '{{FLAKE}}',
+    garland: '{{GARLAND}}',
+    hat:     '{{HAT}}'
+  };
+  /* ======================================================================================== */
+
+  var q = location.search;
+  if (/[?&]chny=off/.test(q)) return;                          // ?chny=off — временно скрыть
+  var force = /[?&]chny=on/.test(q);                           // ?chny=on — показать вне периода (для проверки)
+  var now = new Date();
+  if (!force && (now < new Date(START + 'T00:00:00') || now > new Date(END + 'T23:59:59'))) return;
+
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var gEl, canvas, raf, flakes = [], sprite, resizeT, hatEl, hatTarget, hatRO, hatTries = 0;
+
+  /* ---------- гирлянда ---------- */
+  var G_RATIO = 81 / 900;                                       // высота/ширина тайла
+  function buildGarland() {
+    var tile = window.innerWidth < 700 ? 320 : 560;             // ширина одного повторяющегося звена
+    gEl.style.backgroundImage = 'url(' + IMG.garland + ')';
+    gEl.style.backgroundSize = tile + 'px auto';
+    gEl.style.height = Math.round(tile * G_RATIO) + 'px';
+    var hdr = document.getElementById('t-header');
+    if (hdr && hdr.offsetHeight > 40) {                          // шапка в потоке страницы: вешаем по её нижней границе
+      gEl.style.position = 'absolute';
+      gEl.style.top = Math.round(hdr.getBoundingClientRect().bottom + (window.pageYOffset || 0) + HEADER_OFFSET) + 'px';
+    } else {                                                     // закреплённое меню (телефон): гирлянда у верхнего края экрана
+      gEl.style.position = 'fixed';
+      gEl.style.top = TOP + 'px';
+    }
+  }
+
+  /* ---------- снег ---------- */
+  function resetFlakes() {
+    var W = window.innerWidth, Hh = window.innerHeight, c = Math.round(Math.min(70, Math.max(16, W * Hh / 26000)));
+    flakes = [];
+    for (var i = 0; i < c; i++) flakes.push({ x: Math.random() * W, y: Math.random() * Hh, r: 7 + Math.random() * 13, s: 0.4 + Math.random() * 0.9, p: Math.random() * 6.28, w: 0.3 + Math.random() * 0.7, a: Math.random() * 6.28, v: (Math.random() - .5) * 0.02, o: .55 + Math.random() * .4 });
+  }
+  function sizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr; canvas.height = window.innerHeight * dpr;
+    canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    resetFlakes();
+  }
+  function tick() {
+    var ctx = canvas.getContext('2d'), W = window.innerWidth, Hh = window.innerHeight, i, f, k = sprite.height / sprite.width;
+    ctx.clearRect(0, 0, W, Hh);
+    for (i = 0; i < flakes.length; i++) {
+      f = flakes[i]; f.y += f.s; f.p += 0.012; f.x += Math.sin(f.p) * f.w; f.a += f.v;
+      if (f.y > Hh + 30) { f.y = -30; f.x = Math.random() * W; }
+      if (f.x > W + 30) f.x = -30; else if (f.x < -30) f.x = W + 30;
+      ctx.save(); ctx.globalAlpha = f.o; ctx.translate(f.x, f.y); ctx.rotate(f.a);
+      ctx.drawImage(sprite, -f.r, -f.r * k, f.r * 2, f.r * 2 * k); ctx.restore();
+    }
+    raf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- колпак на девушке ---------- */
+  // Геометрия головы в исходной картинке 728x1350 (px): центр x≈440, линия лба y≈116, ширина головы ≈203
+  var IW = 728, IH = 1350, HAT_W = 292, HAT_ASPECT = 247 / 340, HAT_CX = 440, HAT_BAND_Y = 118, HAT_BAND = 0.70, HAT_BAND_CX = 0.58;
+  function placeHat() {
+    if (!hatEl || !hatTarget) return;
+    var w = hatTarget.offsetWidth, h = hatTarget.offsetHeight;
+    if (!w || !h || !hatTarget.offsetParent) { hatEl.style.display = 'none'; return; }
+    var s = Math.max(w / IW, h / IH), ox = (w - IW * s) / 2, oy = (h - IH * s) / 2;   // background-size: cover; center
+    var hw = HAT_W * s, hh = HAT_W * HAT_ASPECT * s;
+    hatEl.style.width = hw + 'px'; hatEl.style.height = hh + 'px';
+    hatEl.style.left = (ox + HAT_CX * s - HAT_BAND_CX * hw) + 'px';
+    hatEl.style.top = (oy + HAT_BAND_Y * s - HAT_BAND * hh) + 'px';
+    hatEl.style.transform = 'rotate(-3deg)';
+    hatEl.style.display = 'block';
+  }
+  function initHat() {
+    if (hatEl) return;
+    hatTarget = document.querySelector(HAT_SELECTOR);
+    if (!hatTarget) { if (++hatTries < 20) setTimeout(initHat, 500); return; }
+    var host = hatTarget.parentElement || hatTarget;
+    hatEl = document.createElement('img'); hatEl.className = 'chny-hat'; hatEl.alt = ''; hatEl.setAttribute('aria-hidden', 'true'); hatEl.src = IMG.hat;
+    host.appendChild(hatEl); placeHat();
+    if (window.ResizeObserver) { hatRO = new ResizeObserver(placeHat); hatRO.observe(hatTarget); }
+  }
+
+  function start() {
+    if (document.getElementById('chny-garland')) return;
+    if (GARLAND) { gEl = document.createElement('div'); gEl.id = 'chny-garland'; gEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(gEl); buildGarland(); }
+    if (SNOW && !reduce) {
+      sprite = new Image(); sprite.onload = function () {
+        canvas = document.createElement('canvas'); canvas.id = 'chny-snow'; canvas.setAttribute('aria-hidden', 'true'); document.body.appendChild(canvas);
+        sizeCanvas(); tick();
+        document.addEventListener('visibilitychange', function () { if (document.hidden) cancelAnimationFrame(raf); else if (canvas) tick(); });
+      }; sprite.src = IMG.flake;
+    }
+    if (HAT) { initHat(); window.addEventListener('load', function () { initHat(); placeHat(); }); }
+    window.addEventListener('load', function () { if (gEl) { buildGarland(); setTimeout(buildGarland, 1500); } });
+    window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (gEl) buildGarland(); if (canvas) sizeCanvas(); placeHat(); }, 150); });
+  }
+
+  // для ручного отключения из консоли браузера: chnyRemove()
+  window.chnyRemove = function () {
+    cancelAnimationFrame(raf); if (hatRO) hatRO.disconnect();
+    ['chny-garland', 'chny-snow', 'chny-style', 'chny-script'].forEach(function (id) { var e = document.getElementById(id); if (e) e.remove(); });
+    [].forEach.call(document.querySelectorAll('.chny-hat'), function (e) { e.remove(); });
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- ======================= НОВОГОДНИЙ ДЕКОР CLEANHUB: КОНЕЦ ======================= -->
