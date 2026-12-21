@@ -1,0 +1,44 @@
+<!-- ============================================================
+  CleanHub — открытие калькулятора (виджета Дигифт) по ссылке /certificate#buy
+  ВСТАВКА: только на странице /certificate — новый блок T123 «HTML»
+  (Zero-блок не нужен), поставить в самый низ страницы, ПОСЛЕ блоков
+  с кодом cleanhub24.digift.ru/script.
+  Ничего не меняет в самом виджете: только открывает его, когда
+  пользователь пришёл из всплывающего окна.
+============================================================ -->
+<style>
+@keyframes chgpPulse{0%,100%{box-shadow:0 0 0 0 rgba(0,177,79,.6)}50%{box-shadow:0 0 0 18px rgba(0,177,79,0)}}
+.chgp-pulse{animation:chgpPulse 1.2s ease-in-out 3;border-radius:60px}
+</style>
+<script>
+(function () {
+  if (location.hash !== '#buy') return;
+  var BTN_REC = '#rec6521606501';   /* блок с главной кнопкой «Купить сертификат» */
+  var tries = 0;
+
+  function scrollToButton() {
+    var rec = document.querySelector(BTN_REC);
+    if (!rec) return;
+    var btn = rec.querySelector('a.tn-atom') || rec;
+    rec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    btn.classList.add('chgp-pulse');
+    setTimeout(function () { btn.classList.remove('chgp-pulse'); }, 4000);
+  }
+
+  function run() {
+    var W = window.IframeWidgetFunctional;
+    var ready = W && W.initDone && typeof W.openPopup === 'function';
+    if (!ready && tries++ < 25) { setTimeout(run, 200); return; }
+    /* На телефонах и планшетах (<1024px) Дигифт открывает виджет в новой вкладке,
+       а браузер блокирует это без клика пользователя — поэтому там только
+       подсвечиваем кнопку, и человек нажимает её сам. */
+    if (ready && window.innerWidth >= 1024) {
+      try { W.openPopup(W.modeDefault); return; } catch (e) {}
+    }
+    scrollToButton();
+  }
+
+  if (document.readyState === 'complete') run();
+  else window.addEventListener('load', run);
+})();
+</script>

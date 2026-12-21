@@ -1,0 +1,213 @@
+<!-- ============================================================
+  CleanHub — всплывающее окно «Подарок без доставки»
+  ВСТАВКА: Tilda → Настройки сайта → Ещё → «HTML-код для вставки
+  внутрь BODY» (внизу, перед </body>). Один раз на весь сайт.
+  Внешних запросов нет. Картинка — та же, что на /certificate.
+  Менять можно только блок CONFIG ниже.
+============================================================ -->
+<style>
+.chgp,.chgp *{box-sizing:border-box}
+.chgp{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(5,20,12,.6);font-family:GothamPro,Arial,sans-serif;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+.chgp.is-open{opacity:1;visibility:visible}
+.chgp__box{position:relative;width:800px;max-width:94vw;max-height:94vh;overflow:auto;background:#fff;border-radius:24px;display:grid;grid-template-columns:1fr 1.05fr;box-shadow:0 30px 80px rgba(0,0,0,.4);transform:translateY(16px);transition:transform .25s}
+.chgp.is-open .chgp__box{transform:none}
+.chgp__l{background:#0b2517;color:#fff;padding:30px 0 30px 26px;display:flex;flex-direction:column;justify-content:space-between;min-height:440px;overflow:hidden}
+.chgp__tag{align-self:flex-start;background:#00b14f;border-radius:30px;padding:7px 14px;font-size:12px;font-weight:500}
+.chgp__l img{width:118%;max-width:none;height:auto;margin:8px 0 0 -4px;display:block}
+.chgp__l p{font-size:13px;line-height:1.45;font-weight:300;margin:0;padding-right:26px}
+.chgp__l p b{color:#00b14f;font-weight:500}
+.chgp__r{padding:34px 30px 24px}
+.chgp__r h3{font-family:UA-brand,Arial,sans-serif;font-weight:700;margin:0 0 10px;font-size:27px;line-height:1.12;color:#000}
+.chgp__r h3 em{font-style:normal;color:#00b14f}
+.chgp__s{font-size:14px;line-height:1.5;font-weight:300;color:#333;margin:0 0 18px}
+.chgp__n{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.chgp__n a{display:block;border:1.5px solid #d9e6de;border-radius:12px;padding:10px 6px;text-align:center;text-decoration:none;font-family:UA-brand,Arial,sans-serif;font-weight:700;font-size:16px;color:#0b2517;transition:border-color .15s}
+.chgp__n a:hover{border-color:#00b14f}
+.chgp__n a small{display:block;font-family:GothamPro,Arial,sans-serif;font-weight:300;font-size:11px;color:#555;margin-top:3px;line-height:1.25}
+.chgp__n a.on{border-color:#00b14f;background:#eefaf3}
+.chgp__note{font-size:11px;font-weight:300;color:#888;margin:0 0 16px}
+.chgp__b1,.chgp__b2{display:block;width:100%;text-align:center;border-radius:40px;text-decoration:none;cursor:pointer;font-family:GothamPro,Arial,sans-serif}
+.chgp__b1{background:#00b14f;color:#fff;padding:16px;font-size:16px;margin-bottom:10px;border:0}
+.chgp__b1:hover{background:#009a44}
+.chgp__b2{background:#fff;color:#0b2517;border:1.5px solid #00b14f;padding:13px;font-size:14px}
+.chgp__b2:hover{background:#eefaf3}
+.chgp__t{display:flex;gap:12px;justify-content:center;margin-top:14px;font-size:11.5px;font-weight:300;color:#555;flex-wrap:wrap}
+.chgp__x{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:0;background:#f1f5f3;color:#0b2517;font-size:22px;line-height:34px;text-align:center;cursor:pointer;z-index:2;padding:0}
+.chgp__no{display:block;margin:10px auto 0;background:none;border:0;text-align:center;font-family:GothamPro,Arial,sans-serif;font-size:11.5px;font-weight:300;color:#888;text-decoration:underline;cursor:pointer}
+.chgp a:focus-visible,.chgp button:focus-visible{outline:2px solid #00b14f;outline-offset:2px}
+@media(max-width:600px){
+ .chgp{align-items:flex-end}
+ .chgp__box{grid-template-columns:1fr;width:100%;max-width:none;max-height:92vh;border-radius:22px 22px 0 0;transform:translateY(40px)}
+ .chgp__l{min-height:0;padding:16px 18px 0}
+ .chgp__l img{width:78%;margin:-4px 0 -8px 11%}
+ .chgp__l p{display:none}
+ .chgp__r{padding:16px 18px 18px}
+ .chgp__r h3{font-size:22px;margin-bottom:6px}
+ .chgp__s{font-size:13px;margin-bottom:12px}
+ .chgp__n a{padding:8px 4px;font-size:15px}
+ .chgp__b1{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.chgp,.chgp__box{transition:none}}
+</style>
+
+<script>
+(function () {
+  /* ===================== CONFIG — менять только здесь ===================== */
+  var CONFIG = {
+    endDate:      '2026-12-31T23:59:59+03:00', // после этой даты окно само отключается
+    delaySec:     15,                           // через сколько секунд показать
+    exitIntent:   true,                         // на компьютере — показать и при попытке уйти со страницы
+    snoozeDays:   7,                            // после закрытия не показывать N дней
+    buyUrl:       '/certificate#buy',           // куда ведут кнопки (калькулятор/виджет на /certificate)
+    shareUrl:     'https://cleanhub24.ru/certificate#buy', // ссылка для кнопки «Намекнуть близкому»
+    excludePaths: ['/certificate'],             // страницы, где окно не показываем
+    metrikaId:    108429981,                    // счётчик Метрики; 0 — отключить цели
+    image:        'https://static.tildacdn.com/tila3432-3930-4162-b539-396637366233/2026-06-02_12403PM-P.webp',
+    title:        'Подарите <em>чистоту</em> на Новый год',
+    text:         'Сертификат CleanHub — подарок, который не нужно угадывать: получатель сам выберет уборку и удобное время.',
+    tag:          '🎁 Подарок без доставки',
+    left:         'Электронный сертификат придёт получателю <b>сразу после оплаты</b> — успеете и 30 декабря.',
+    nominals: [
+      { sum: '3 000 ₽', hint: 'доплата к любой уборке' },
+      { sum: '5 000 ₽', hint: 'поддерживающая уборка', on: true },
+      { sum: '9 000 ₽', hint: 'генеральная уборка' }
+    ],
+    note:   'Примеры подсказок, не точный расчёт',
+    btnBuy: 'Выбрать сертификат',
+    btnHint:'Намекнуть близкому ↗',
+    trust:  ['Приходит на email', 'Оплата онлайн', 'Срок — по условиям Дигифт'],
+    shareText: 'Вот что я хочу на Новый год — подарочный сертификат CleanHub на уборку 🎁'
+  };
+  /* ======================================================================= */
+
+  var KEY = 'chgp_state';
+  var el = null, shown = false, lastFocus = null, waitFrom = 0;
+
+  function ls(get, val) {
+    try { if (get) return window.localStorage.getItem(KEY); window.localStorage.setItem(KEY, val); } catch (e) {}
+    return null;
+  }
+  function goal(name) {
+    try { if (CONFIG.metrikaId && typeof window.ym === 'function') window.ym(CONFIG.metrikaId, 'reachGoal', name); } catch (e) {}
+  }
+  function path() { return location.pathname.replace(/\/+$/, '') || '/'; }
+
+  function allowed() {
+    if (Date.now() > new Date(CONFIG.endDate).getTime()) return false;
+    for (var i = 0; i < CONFIG.excludePaths.length; i++) if (path() === CONFIG.excludePaths[i]) return false;
+    var st = ls(true);
+    if (st === 'never') return false;
+    if (st && Number(st) > Date.now()) return false;
+    try { if (window.sessionStorage.getItem('chgp_shown')) return false; } catch (e) {}
+    return true;
+  }
+  function cookieBannerOpen() {
+    var b = document.querySelector('.t972__banner');
+    return !!(b && b.offsetParent !== null && b.getBoundingClientRect().height > 0);
+  }
+
+  function build() {
+    var n = CONFIG.nominals.map(function (x) {
+      return '<a href="' + CONFIG.buyUrl + '" data-chgp-buy' + (x.on ? ' class="on"' : '') + '>' + x.sum + '<small>' + x.hint + '</small></a>';
+    }).join('');
+    var t = CONFIG.trust.map(function (x) { return '<span>✓ ' + x + '</span>'; }).join('');
+    var d = document.createElement('div');
+    d.className = 'chgp';
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-modal', 'true');
+    d.setAttribute('aria-label', 'Подарочный сертификат CleanHub');
+    d.innerHTML =
+      '<div class="chgp__box">' +
+        '<button type="button" class="chgp__x" aria-label="Закрыть" data-chgp-close>×</button>' +
+        '<div class="chgp__l"><span class="chgp__tag">' + CONFIG.tag + '</span>' +
+          '<img src="' + CONFIG.image + '" alt="Подарочный сертификат CleanHub" width="800" height="534"><p>' + CONFIG.left + '</p></div>' +
+        '<div class="chgp__r"><h3>' + CONFIG.title + '</h3><p class="chgp__s">' + CONFIG.text + '</p>' +
+          '<div class="chgp__n">' + n + '</div><p class="chgp__note">' + CONFIG.note + '</p>' +
+          '<a class="chgp__b1" href="' + CONFIG.buyUrl + '" data-chgp-buy>' + CONFIG.btnBuy + '</a>' +
+          '<button type="button" class="chgp__b2" data-chgp-hint>' + CONFIG.btnHint + '</button>' +
+          '<div class="chgp__t">' + t + '</div>' +
+          '<button type="button" class="chgp__no" data-chgp-never>Больше не показывать</button></div>' +
+      '</div>';
+    d.addEventListener('click', function (e) {
+      var tg = e.target;
+      if (tg === d || tg.closest('[data-chgp-close]')) { close(false); return; }
+      if (tg.closest('[data-chgp-never]')) { close(true); return; }
+      if (tg.closest('[data-chgp-buy]')) { goal('gift_popup_click'); ls(false, String(Date.now() + CONFIG.snoozeDays * 864e5)); return; }
+      if (tg.closest('[data-chgp-hint]')) { hint(tg.closest('[data-chgp-hint]')); }
+    });
+    document.body.appendChild(d);
+    return d;
+  }
+
+  function hint(btn) {
+    goal('gift_popup_hint');
+    var done = function (msg) {
+      var old = CONFIG.btnHint; btn.textContent = msg;
+      setTimeout(function () { btn.textContent = old; }, 2500);
+    };
+    if (navigator.share) {
+      navigator.share({ title: 'CleanHub — подарочный сертификат', text: CONFIG.shareText, url: CONFIG.shareUrl }).catch(function () {});
+      return;
+    }
+    var text = CONFIG.shareText + ' ' + CONFIG.shareUrl;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done('Ссылка скопирована ✓'); }, function () { window.prompt('Скопируйте ссылку:', text); });
+    } else {
+      window.prompt('Скопируйте ссылку:', text);
+    }
+  }
+
+  function onKey(e) { if (e.key === 'Escape') close(false); }
+
+  function open() {
+    if (shown || !allowed()) return;
+    if (!waitFrom) waitFrom = Date.now();
+    /* пока открыт баннер cookie — ждём (но не дольше 60 секунд) */
+    if (cookieBannerOpen() && Date.now() - waitFrom < 60000) { setTimeout(open, 3000); return; }
+    shown = true;
+    try { window.sessionStorage.setItem('chgp_shown', '1'); } catch (e) {}
+    var img = new Image();
+    var go = function () {
+      el = build();
+      lastFocus = document.activeElement;
+      document.documentElement.style.overflow = 'hidden';
+      requestAnimationFrame(function () { el.classList.add('is-open'); var x = el.querySelector('[data-chgp-close]'); if (x) x.focus(); });
+      document.addEventListener('keydown', onKey);
+      goal('gift_popup_show');
+    };
+    img.onload = img.onerror = go;
+    img.src = CONFIG.image;
+  }
+
+  function close(never) {
+    if (!el) return;
+    ls(false, never ? 'never' : String(Date.now() + CONFIG.snoozeDays * 864e5));
+    goal(never ? 'gift_popup_never' : 'gift_popup_close');
+    el.classList.remove('is-open');
+    document.documentElement.style.overflow = '';
+    document.removeEventListener('keydown', onKey);
+    var node = el; el = null;
+    setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 300);
+    try { if (lastFocus && lastFocus.focus) lastFocus.focus(); } catch (e) {}
+  }
+
+  function start() {
+    if (!allowed()) return;
+    setTimeout(open, CONFIG.delaySec * 1000);
+    if (CONFIG.exitIntent && window.matchMedia && window.matchMedia('(hover:hover) and (min-width:1025px)').matches) {
+      var armed = false;
+      setTimeout(function () { armed = true; }, 6000);
+      document.addEventListener('mouseout', function (e) { if (armed && !e.relatedTarget && e.clientY <= 0) open(); });
+    }
+  }
+
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start);
+
+  /* для проверки дизайнером: в консоли браузера выполнить  chgpTest()  */
+  window.chgpTest = function () {
+    try { window.localStorage.removeItem(KEY); window.sessionStorage.removeItem('chgp_shown'); } catch (e) {}
+    shown = false; waitFrom = Date.now() - 61000; open();
+  };
+})();
+</script>
